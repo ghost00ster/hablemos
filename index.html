@@ -64,11 +64,15 @@ nav.tabs button.on{background:var(--accent-2);color:var(--accent)}
 .chip{flex:0 0 auto;width:72px;height:80px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid rgba(0,0,0,.08);background:#fff;font-weight:800;font-size:12px;animation:pop .2s ease}
 .chip .pic{font-size:34px;line-height:1.1}
 .chip img{width:50px;height:50px;object-fit:cover;border-radius:8px}
+.tile,.chip,.bigpic{position:relative}
+.tns{position:absolute;top:5px;left:5px;background:#7B5CE0;color:#fff;border-radius:8px;font-size:10px;font-weight:900;padding:2px 6px;line-height:1.2;letter-spacing:.2px;pointer-events:none}
+.chip .tns{font-size:0;padding:0;width:14px;height:14px;border-radius:50%;top:3px;left:3px}
+.chip .tns::after{content:"◀";font-size:8px;display:block;text-align:center;line-height:14px}
 .chip{transition:transform .18s ease,opacity .25s ease,box-shadow .18s ease}
 .chip.speaking{transform:scale(1.14) translateY(-3px);box-shadow:0 0 0 4px #FFD23F,0 6px 16px rgba(255,170,0,.45);z-index:1;opacity:1}
 .chip.said{opacity:.55}
 .chip.leaving{transform:translateY(-14px) scale(.85);opacity:0}
-.strip .words.saying{overflow:visible}
+.strip .words{min-width:0;padding:6px 4px}
 .fitz .t-k{background:#DFF6F2;border-color:#7FD6C6}
 .tile .pic.let{font-size:calc(var(--tile-min) * .42);color:#1F5F8B;line-height:1}
 .tile .pic.let small{font-size:.55em;margin-left:.08em;color:#5C8FB0}
@@ -317,7 +321,7 @@ table.st td,table.st th{padding:7px 6px;border-bottom:1px solid var(--line);text
    [palabra, emoji, tipo, categoría, nivel, edadMín, edadMáx, (lo que dice)]
    tipos (clave Fitzgerald): p persona · v acción · n cosa/lugar · a descripción/sentimiento · s social · q pregunta · x palabritas */
 const CATS=[
- ['social','👋','Social'],['personas','👨‍👩‍👧','Personas'],['verbos','🔑','Verbos clave'],['acciones','🏃','Acciones'],['comida','🍎','Comida'],
+ ['social','👋','Social'],['personas','👨‍👩‍👧','Personas'],['verbos','🔑','Verbos clave'],['pasado','🕘','¿Qué pasó?'],['acciones','🏃','Acciones'],['comida','🍎','Comida'],
  ['juego','🧸','Jugar'],['sentir','😊','Sentimientos'],['lugares','🏠','Lugares'],['cuerpo','🖐️','Cuerpo'],
  ['rutinas','🪥','Rutinas'],['describir','🎨','Cómo es'],['animales','🐶','Animales'],['salvadorenas','🇸🇻','De El Salvador'],['letras','🔤','Abecedario'],['numeros','🔢','Números'],['preguntas','❓','Preguntas'],['palabritas','🔗','Palabritas']
 ];
@@ -486,6 +490,20 @@ const LETRAS=[['A','a'],['B','be'],['C','ce'],['D','de'],['E','e'],['F','efe'],[
 const NUMS=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte'];
 BASE.push(...LETRAS.map(([l,n])=>({id:'l_'+(l==='Ñ'?'enie':l.toLowerCase()),w:l,say:n,e:l,t:'k',c:'letras',lvl:3,amin:4,amax:99,ar:null,v:3})),
   ...NUMS.map((n,i)=>({id:'n_'+i,w:String(i),say:n,e:String(i),t:'k',c:'numeros',lvl:i<=10?3:4,amin:i<=10?3:5,amax:99,ar:null,v:3})));
+/* Más formas verbales: usan el pictograma del verbo base. Las de pasado llevan una marca "◀" */
+const FORMS=[
+ // [palabra, verbo base, categoría, nivel, tiempo]
+ ['vamos','ir','verbos',3],['me duele','dolor','verbos',3],['como','comer','verbos',3],['bebo','beber','verbos',3],['juego','jugar','verbos',3],
+ ['duermo','dormir','verbos',4],['veo','ver','verbos',4],['hago','hacer','verbos',4],['sé','saber','verbos',4],['estamos','estar','verbos',4],
+ ['somos','ser','verbos',5],['tenemos','tener','verbos',5],
+ ['ayer','ayer','pasado',4,'t'],['hoy','hoy','pasado',4,'t'],['mañana','mañana','pasado',4,'t'],
+ ['fui','ir','pasado',4,'p'],['comí','comer','pasado',4,'p'],['bebí','beber','pasado',4,'p'],['jugué','jugar','pasado',4,'p'],['dormí','dormir','pasado',4,'p'],
+ ['vi','ver','pasado',4,'p'],['hice','hacer','pasado',4,'p'],['me caí','me caí','pasado',4,'p'],['me dolió','dolor','pasado',4,'p'],['me gustó','gustar','pasado',4,'p'],
+ ['pinté','pintar','pasado',4,'p'],['lloré','llorar','pasado',4,'p'],['tuve','tener','pasado',5,'p'],['estuve','estar','pasado',5,'p'],['fuimos','ir','pasado',5,'p'],
+ ['leí','leer','pasado',5,'p'],['dije','decir','pasado',5,'p']
+];
+const EMO={};RAW.forEach(r=>{EMO[r[0]]=r[1]});Object.assign(EMO,{ayer:'⏪',hoy:'📅',mañana:'⏩','me caí':'🤕'});
+BASE.push(...FORMS.map(([w,b,c,l,tn])=>({id:'vf_'+norm(w),w,e:EMO[b]||'▶️',t:tn==='t'?'a':'v',c,lvl:l,amin:2,amax:99,ar:AR_MAP[b]||AR_MAP[w]||null,v:5,tense:tn==='p'?'p':null})));
 const CORE_IDS=['yo','quiero','estoy','tengo','es','no','si','mas','ayuda','ya_termine'];
 
 const LEVELS=[
@@ -513,7 +531,7 @@ let S=load();
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.profiles)return s}catch(e){}return{profiles:[],active:null,custom:[],customCats:[]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const P=()=>S.profiles.find(p=>p.id===S.active);
-const VOCAB_V=4;
+const VOCAB_V=5;
 const ALL=()=>BASE.concat(S.custom||[]);
 const CATSALL=()=>CATS.concat((S.customCats||[]).map(c=>[c.id,c.e,c.name]));
 const W=id=>ALL().find(w=>w.id===id);
@@ -677,7 +695,8 @@ const silabas=t=>t.replace(/[¡!¿?.,]/g,'').trim().split(/\s+/).map(syl1);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function srcOf(w){if(w.img)return{src:w.img,cls:'ph'};const st=P()?.settings;if((st?.sym||'arasaac')==='arasaac'&&w.ar&&AR_IMG[w.ar])return{src:AR_IMG[w.ar],cls:'ar'};return null}
-const pic=w=>{if(w.t==='k'){if(w.c==='numeros'){const n=+w.w;return`<span class="pic txt num">${w.w}</span>${n>0&&n<=10?`<span class="qty">${'●'.repeat(n)}</span>`:''}`}return`<span class="pic txt let">${w.w}<small>${w.w.toLowerCase()}</small></span>`}const s=srcOf(w);if(s)return`<img class="${s.cls}" src="${s.src}" alt="">`;if(w.c==='palabritas'&&(P()?.settings.sym||'arasaac')==='arasaac')return`<span class="pic txt">${esc(w.w)}</span>`;return`<span class="pic">${w.e||'⬜'}</span>`};
+const pic=w=>(w.tense==='p'?'<span class="tns" title="pasado">◀ pasó</span>':'')+picBody(w);
+const picBody=w=>{if(w.t==='k'){if(w.c==='numeros'){const n=+w.w;return`<span class="pic txt num">${w.w}</span>${n>0&&n<=10?`<span class="qty">${'●'.repeat(n)}</span>`:''}`}return`<span class="pic txt let">${w.w}<small>${w.w.toLowerCase()}</small></span>`}const s=srcOf(w);if(s)return`<img class="${s.cls}" src="${s.src}" alt="">`;if(w.c==='palabritas'&&(P()?.settings.sym||'arasaac')==='arasaac')return`<span class="pic txt">${esc(w.w)}</span>`;return`<span class="pic">${w.e||'⬜'}</span>`};
 const lblOf=w=>w.t==='k'?w.say:w.w;
 const tile=(w,extra='')=>`<button class="tile t-${w.t}" data-id="${w.id}" ${extra}>${pic(w)}<span class="lbl">${esc(lblOf(w))}</span></button>`;
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
