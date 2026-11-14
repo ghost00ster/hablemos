@@ -317,7 +317,7 @@ table.st td,table.st th{padding:7px 6px;border-bottom:1px solid var(--line);text
    [palabra, emoji, tipo, categoría, nivel, edadMín, edadMáx, (lo que dice)]
    tipos (clave Fitzgerald): p persona · v acción · n cosa/lugar · a descripción/sentimiento · s social · q pregunta · x palabritas */
 const CATS=[
- ['social','👋','Social'],['personas','👨‍👩‍👧','Personas'],['acciones','🏃','Acciones'],['comida','🍎','Comida'],
+ ['social','👋','Social'],['personas','👨‍👩‍👧','Personas'],['verbos','🔑','Verbos clave'],['acciones','🏃','Acciones'],['comida','🍎','Comida'],
  ['juego','🧸','Jugar'],['sentir','😊','Sentimientos'],['lugares','🏠','Lugares'],['cuerpo','🖐️','Cuerpo'],
  ['rutinas','🪥','Rutinas'],['describir','🎨','Cómo es'],['animales','🐶','Animales'],['salvadorenas','🇸🇻','De El Salvador'],['letras','🔤','Abecedario'],['numeros','🔢','Números'],['preguntas','❓','Preguntas'],['palabritas','🔗','Palabritas']
 ];
@@ -339,7 +339,7 @@ const RAW=[
  ['leer','📖','v','acciones',3],['escuchar','🎧','v','acciones',3],['bailar','💃','v','acciones',3],['cantar','🎤','v','acciones',3],
  ['lavar','🧼','v','acciones',3],['salir','🚪','v','acciones',3],['correr','🏃','v','acciones',3],['necesito','❗','v','acciones',3],
  ['cerrar','🔒','v','acciones',4],['vestir','👕','v','acciones',4],['sentar','🪑','v','acciones',4],['puedo','💪','v','acciones',4],
- ['estar','📍','v','acciones',5],['tener','🤲','v','acciones',5],['hacer','🛠️','v','acciones',5],
+ ['estar','📍','v','acciones',4],['tener','🤲','v','acciones',4],['hacer','🛠️','v','acciones',4],
  // comida
  ['agua','💧','n','comida',1],['leche','🥛','n','comida',2],['jugo','🧃','n','comida',2],['pan','🍞','n','comida',2],
  ['manzana','🍎','n','comida',2],['banano','🍌','n','comida',2],['galleta','🍪','n','comida',2],['dulce','🍬','n','comida',2],
@@ -424,18 +424,69 @@ const RAW=[
  ['¡púchica!','😲','s','salvadorenas',4],
  ['bus','🚌','n','salvadorenas',3],
  ['la seño','👩\u200d🏫','p','salvadorenas',2,2,14],
- ['mercado','🧺','n','salvadorenas',4]
+ ['mercado','🧺','n','salvadorenas',4],
+ // verbos (v4): formas conjugadas clave e infinitivos nuevos
+ ['soy','🟰','v','verbos',3],
+ ['es','🟰','v','verbos',3],
+ ['eres','🟰','v','verbos',4],
+ ['estoy','📍','v','verbos',3],
+ ['está','📍','v','verbos',3],
+ ['estás','📍','v','verbos',4],
+ ['tengo','🤲','v','verbos',3],
+ ['tiene','🤲','v','verbos',4],
+ ['tienes','🤲','v','verbos',4],
+ ['voy','🚶','v','verbos',3],
+ ['va','🚶','v','verbos',4],
+ ['vas','🚶','v','verbos',4],
+ ['quieres','🫴','v','verbos',4],
+ ['puedes','💪','v','verbos',4],
+ ['ser','🟰','v','acciones',4],
+ ['venir','👋','v','acciones',3],
+ ['hablar','🗣️','v','acciones',3],
+ ['decir','💬','v','acciones',4],
+ ['saber','💡','v','acciones',4],
+ ['mirar','👀','v','acciones',3],
+ ['tomar','✊','v','acciones',3],
+ ['poner','📥','v','acciones',4],
+ ['quitar','📤','v','acciones',4],
+ ['buscar','🔍','v','acciones',3],
+ ['ayudar','🤝','v','acciones',3],
+ ['subir','⬆️','v','acciones',3],
+ ['bajar','⬇️','v','acciones',3],
+ ['saltar','🦘','v','acciones',3],
+ ['caminar','🚶','v','acciones',3],
+ ['nadar','🏊','v','acciones',3],
+ ['llorar','😭','v','acciones',3],
+ ['reír','😂','v','acciones',3],
+ ['limpiar','🧽','v','acciones',4],
+ ['cocinar','🍳','v','acciones',4],
+ ['comprar','🛒','v','acciones',4],
+ ['llamar','📞','v','acciones',4],
+ ['escribir','✍️','v','acciones',4],
+ ['oler','👃','v','acciones',4],
+ ['tocar','👆','v','acciones',3],
+ ['cortar','✂️','v','acciones',4],
+ ['romper','💥','v','acciones',4],
+ ['compartir','🤲','v','acciones',4],
+ ['besar','😘','v','acciones',3],
+ ['traer','📦','v','acciones',4],
+ ['llevar','🧳','v','acciones',4],
+ ['mostrar','🫵','v','acciones',4],
+ ['pensar','🤔','v','acciones',5],
+ ['empujar','🫸','v','acciones',4],
+ ['esperar','⏳','v','acciones',3],
+ ['gustar','❤️','v','acciones',4]
 ];
 const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_');
 const AR_IMG=window.ARASAAC_IMG||{},AR_MAP=window.ARASAAC_MAP||{};
-const V2_START=RAW.findIndex(r=>r[0]==='tortilla');
-const BASE=RAW.map((r,ix)=>({id:norm(r[0])+(r[3]==='palabritas'?'_x':''),w:r[0],e:r[1],t:r[2],c:r[3],lvl:r[4],amin:r[5]||2,amax:r[6]||99,ar:AR_MAP[r[0]]||null,v:ix>=V2_START?2:1}));
+const V2_START=RAW.findIndex(r=>r[0]==='tortilla'),V4_START=RAW.findIndex(r=>r[0]==='soy');
+const BASE=RAW.map((r,ix)=>({id:norm(r[0])+(r[3]==='palabritas'?'_x':''),w:r[0],e:r[1],t:r[2],c:r[3],lvl:r[4],amin:r[5]||2,amax:r[6]||99,ar:AR_MAP[r[0]]||null,v:ix>=V4_START?4:ix>=V2_START?2:1}));
 /* Abecedario y números: se muestran como letra/número grande; la voz dice su nombre */
 const LETRAS=[['A','a'],['B','be'],['C','ce'],['D','de'],['E','e'],['F','efe'],['G','ge'],['H','hache'],['I','i'],['J','jota'],['K','ka'],['L','ele'],['M','eme'],['N','ene'],['Ñ','eñe'],['O','o'],['P','pe'],['Q','cu'],['R','erre'],['S','ese'],['T','te'],['U','u'],['V','ve'],['W','doble ve'],['X','equis'],['Y','i griega'],['Z','zeta']];
 const NUMS=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte'];
 BASE.push(...LETRAS.map(([l,n])=>({id:'l_'+(l==='Ñ'?'enie':l.toLowerCase()),w:l,say:n,e:l,t:'k',c:'letras',lvl:3,amin:4,amax:99,ar:null,v:3})),
   ...NUMS.map((n,i)=>({id:'n_'+i,w:String(i),say:n,e:String(i),t:'k',c:'numeros',lvl:i<=10?3:4,amin:i<=10?3:5,amax:99,ar:null,v:3})));
-const CORE_IDS=['yo','quiero','no','si','mas','ayuda','ya_termine'];
+const CORE_IDS=['yo','quiero','estoy','tengo','es','no','si','mas','ayuda','ya_termine'];
 
 const LEVELS=[
  {n:1,name:'Inicio de la comunicación',desc:'Aún no usa palabras: señala, jala de la mano o llora para pedir. Se trabaja la intención: pedir, rechazar y “más”.',tile:[175,150]},
@@ -462,7 +513,7 @@ let S=load();
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.profiles)return s}catch(e){}return{profiles:[],active:null,custom:[],customCats:[]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const P=()=>S.profiles.find(p=>p.id===S.active);
-const VOCAB_V=3;
+const VOCAB_V=4;
 const ALL=()=>BASE.concat(S.custom||[]);
 const CATSALL=()=>CATS.concat((S.customCats||[]).map(c=>[c.id,c.e,c.name]));
 const W=id=>ALL().find(w=>w.id===id);
@@ -1155,7 +1206,7 @@ async function recToggle(){
 let rsT;const onResize=()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(P())applyLook()},120)};
 window.addEventListener('resize',onResize);
 /* Agregar el vocabulario nuevo a perfiles existentes */
-S.profiles.forEach(p=>{if((p.vocabV||1)<VOCAB_V){const rec=recommend(p);BASE.filter(w=>(w.v||1)>(p.vocabV||1)&&rec.includes(w.id)&&!p.enabled.includes(w.id)).forEach(w=>p.enabled.push(w.id));p.vocabV=VOCAB_V}});save();window.addEventListener('orientationchange',onResize);
+S.profiles.forEach(p=>{if((p.vocabV||1)<VOCAB_V){const rec=recommend(p);BASE.filter(w=>((w.v||1)>(p.vocabV||1)||((p.vocabV||1)<4&&['estar','tener','hacer'].includes(w.id)))&&rec.includes(w.id)&&!p.enabled.includes(w.id)).forEach(w=>p.enabled.push(w.id));p.vocabV=VOCAB_V}});save();window.addEventListener('orientationchange',onResize);
 try{screen.orientation&&screen.orientation.addEventListener('change',onResize)}catch(_){}
 /* Evitar menú contextual / lupa al mantener presionado en tablets y celulares */
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.tile,.chip,.step,#lockBtn,#sBack,.bigpic'))e.preventDefault()});
