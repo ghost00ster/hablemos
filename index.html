@@ -342,8 +342,8 @@ const RAW=[
  ['ir','🚶','v','acciones',3],['ver','👁️','v','acciones',3],['dar','🎁','v','acciones',3],['abrir','📦','v','acciones',3],
  ['leer','📖','v','acciones',3],['escuchar','🎧','v','acciones',3],['bailar','💃','v','acciones',3],['cantar','🎤','v','acciones',3],
  ['lavar','🧼','v','acciones',3],['salir','🚪','v','acciones',3],['correr','🏃','v','acciones',3],['necesito','❗','v','acciones',3],
- ['cerrar','🔒','v','acciones',4],['vestir','👕','v','acciones',4],['sentar','🪑','v','acciones',4],['puedo','💪','v','acciones',4],
- ['estar','📍','v','acciones',4],['tener','🤲','v','acciones',4],['hacer','🛠️','v','acciones',4],
+ ['cerrar','🔒','v','acciones',3],['vestir','👕','v','acciones',3],['sentar','🪑','v','acciones',3],['puedo','💪','v','acciones',3],
+ ['estar','📍','v','acciones',4],['tener','🤲','v','acciones',4],['hacer','🛠️','v','acciones',3],
  // comida
  ['agua','💧','n','comida',1],['leche','🥛','n','comida',2],['jugo','🧃','n','comida',2],['pan','🍞','n','comida',2],
  ['manzana','🍎','n','comida',2],['banano','🍌','n','comida',2],['galleta','🍪','n','comida',2],['dulce','🍬','n','comida',2],
@@ -437,12 +437,12 @@ const RAW=[
  ['está','📍','v','verbos',3],
  ['estás','📍','v','verbos',4],
  ['tengo','🤲','v','verbos',3],
- ['tiene','🤲','v','verbos',4],
+ ['tiene','🤲','v','verbos',3],
  ['tienes','🤲','v','verbos',4],
  ['voy','🚶','v','verbos',3],
  ['va','🚶','v','verbos',4],
  ['vas','🚶','v','verbos',4],
- ['quieres','🫴','v','verbos',4],
+ ['quieres','🫴','v','verbos',3],
  ['puedes','💪','v','verbos',4],
  ['ser','🟰','v','acciones',4],
  ['venir','👋','v','acciones',3],
@@ -451,8 +451,8 @@ const RAW=[
  ['saber','💡','v','acciones',4],
  ['mirar','👀','v','acciones',3],
  ['tomar','✊','v','acciones',3],
- ['poner','📥','v','acciones',4],
- ['quitar','📤','v','acciones',4],
+ ['poner','📥','v','acciones',3],
+ ['quitar','📤','v','acciones',3],
  ['buscar','🔍','v','acciones',3],
  ['ayudar','🤝','v','acciones',3],
  ['subir','⬆️','v','acciones',3],
@@ -462,7 +462,7 @@ const RAW=[
  ['nadar','🏊','v','acciones',3],
  ['llorar','😭','v','acciones',3],
  ['reír','😂','v','acciones',3],
- ['limpiar','🧽','v','acciones',4],
+ ['limpiar','🧽','v','acciones',3],
  ['cocinar','🍳','v','acciones',4],
  ['comprar','🛒','v','acciones',4],
  ['llamar','📞','v','acciones',4],
@@ -471,9 +471,9 @@ const RAW=[
  ['tocar','👆','v','acciones',3],
  ['cortar','✂️','v','acciones',4],
  ['romper','💥','v','acciones',4],
- ['compartir','🤲','v','acciones',4],
+ ['compartir','🤲','v','acciones',3],
  ['besar','😘','v','acciones',3],
- ['traer','📦','v','acciones',4],
+ ['traer','📦','v','acciones',3],
  ['llevar','🧳','v','acciones',4],
  ['mostrar','🫵','v','acciones',4],
  ['pensar','🤔','v','acciones',5],
@@ -494,8 +494,10 @@ BASE.push(...LETRAS.map(([l,n])=>({id:'l_'+(l==='Ñ'?'enie':l.toLowerCase()),w:l
 const FORMS=[
  // [palabra, verbo base, categoría, nivel, tiempo]
  ['vamos','ir','verbos',3],['me duele','dolor','verbos',3],['como','comer','verbos',3],['bebo','beber','verbos',3],['juego','jugar','verbos',3],
- ['duermo','dormir','verbos',4],['veo','ver','verbos',4],['hago','hacer','verbos',4],['sé','saber','verbos',4],['estamos','estar','verbos',4],
+ ['duermo','dormir','verbos',3],['veo','ver','verbos',3],['hago','hacer','verbos',3],['sé','saber','verbos',4],['estamos','estar','verbos',4],
  ['somos','ser','verbos',5],['tenemos','tener','verbos',5],
+ // para pedir directamente (nivel 3): "mamá ven", "dame agua", "mira perro"
+ ['ven','venir','verbos',3],['dame','dar','verbos',3],['mira','mirar','verbos',3],['abre','abrir','verbos',3],['ayúdame','ayudar','verbos',3],['toma','tomar','verbos',3],['cierra','cerrar','verbos',3],['espérame','esperar','verbos',3],
  ['ayer','ayer','pasado',4,'t'],['hoy','hoy','pasado',4,'t'],['mañana','mañana','pasado',4,'t'],
  ['fui','ir','pasado',4,'p'],['comí','comer','pasado',4,'p'],['bebí','beber','pasado',4,'p'],['jugué','jugar','pasado',4,'p'],['dormí','dormir','pasado',4,'p'],
  ['vi','ver','pasado',4,'p'],['hice','hacer','pasado',4,'p'],['me caí','me caí','pasado',4,'p'],['me dolió','dolor','pasado',4,'p'],['me gustó','gustar','pasado',4,'p'],
@@ -503,7 +505,8 @@ const FORMS=[
  ['leí','leer','pasado',5,'p'],['dije','decir','pasado',5,'p']
 ];
 const EMO={};RAW.forEach(r=>{EMO[r[0]]=r[1]});Object.assign(EMO,{ayer:'⏪',hoy:'📅',mañana:'⏩','me caí':'🤕'});
-BASE.push(...FORMS.map(([w,b,c,l,tn])=>({id:'vf_'+norm(w),w,e:EMO[b]||'▶️',t:tn==='t'?'a':'v',c,lvl:l,amin:2,amax:99,ar:AR_MAP[b]||AR_MAP[w]||null,v:5,tense:tn==='p'?'p':null})));
+const F6W=['ven','dame','mira','abre','ayúdame','toma','cierra','espérame'];
+BASE.push(...FORMS.map(([w,b,c,l,tn],ix)=>({id:'vf_'+norm(w),w,e:EMO[b]||'▶️',t:tn==='t'?'a':'v',c,lvl:l,amin:2,amax:99,ar:AR_MAP[b]||AR_MAP[w]||null,v:F6W.includes(w)?6:5,tense:tn==='p'?'p':null})));
 const CORE_IDS=['yo','quiero','estoy','tengo','es','no','si','mas','ayuda','ya_termine'];
 
 const LEVELS=[
@@ -531,7 +534,8 @@ let S=load();
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.profiles)return s}catch(e){}return{profiles:[],active:null,custom:[],customCats:[]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const P=()=>S.profiles.find(p=>p.id===S.active);
-const VOCAB_V=5;
+const VOCAB_V=6;
+const MOVED={4:['estar','tener','hacer'],6:['cerrar','vestir','sentar','puedo','hacer','poner','quitar','compartir','traer','limpiar','tiene','quieres','vf_duermo','vf_veo','vf_hago']};
 const ALL=()=>BASE.concat(S.custom||[]);
 const CATSALL=()=>CATS.concat((S.customCats||[]).map(c=>[c.id,c.e,c.name]));
 const W=id=>ALL().find(w=>w.id===id);
@@ -1225,7 +1229,7 @@ async function recToggle(){
 let rsT;const onResize=()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(P())applyLook()},120)};
 window.addEventListener('resize',onResize);
 /* Agregar el vocabulario nuevo a perfiles existentes */
-S.profiles.forEach(p=>{if((p.vocabV||1)<VOCAB_V){const rec=recommend(p);BASE.filter(w=>((w.v||1)>(p.vocabV||1)||((p.vocabV||1)<4&&['estar','tener','hacer'].includes(w.id)))&&rec.includes(w.id)&&!p.enabled.includes(w.id)).forEach(w=>p.enabled.push(w.id));p.vocabV=VOCAB_V}});save();window.addEventListener('orientationchange',onResize);
+S.profiles.forEach(p=>{if((p.vocabV||1)<VOCAB_V){const rec=recommend(p);BASE.filter(w=>((w.v||1)>(p.vocabV||1)||Object.entries(MOVED).some(([v,ids])=>(p.vocabV||1)<+v&&ids.includes(w.id)))&&rec.includes(w.id)&&!p.enabled.includes(w.id)).forEach(w=>p.enabled.push(w.id));p.vocabV=VOCAB_V}});save();window.addEventListener('orientationchange',onResize);
 try{screen.orientation&&screen.orientation.addEventListener('change',onResize)}catch(_){}
 /* Evitar menú contextual / lupa al mantener presionado en tablets y celulares */
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.tile,.chip,.step,#lockBtn,#sBack,.bigpic'))e.preventDefault()});
