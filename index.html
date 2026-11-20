@@ -68,6 +68,11 @@ nav.tabs button.on{background:var(--accent-2);color:var(--accent)}
 .tns{position:absolute;top:5px;left:5px;background:#7B5CE0;color:#fff;border-radius:8px;font-size:10px;font-weight:900;padding:2px 6px;line-height:1.2;letter-spacing:.2px;pointer-events:none}
 .chip .tns{font-size:0;padding:0;width:14px;height:14px;border-radius:50%;top:3px;left:3px}
 .chip .tns::after{content:"◀";font-size:8px;display:block;text-align:center;line-height:14px}
+.chip{width:auto!important;min-width:72px;max-width:104px;padding:4px 5px;gap:2px;height:auto!important;min-height:80px}
+.chip img{width:44px!important;height:44px!important}
+@media (max-height:520px) and (orientation:landscape){.chip{min-height:58px;max-width:92px}.chip img{width:30px!important;height:30px!important}}
+.chip .lbl{font-size:10.5px;line-height:1.05;text-align:center;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.chip img{flex:0 0 auto}
 .chip{transition:transform .18s ease,opacity .25s ease,box-shadow .18s ease}
 .chip.speaking{transform:scale(1.14) translateY(-3px);box-shadow:0 0 0 4px #FFD23F,0 6px 16px rgba(255,170,0,.45);z-index:1;opacity:1}
 .chip.said{opacity:.55}
@@ -479,12 +484,18 @@ const RAW=[
  ['pensar','🤔','v','acciones',5],
  ['empujar','🫸','v','acciones',4],
  ['esperar','⏳','v','acciones',3],
- ['gustar','❤️','v','acciones',4]
+ ['gustar','❤️','v','acciones',4],
+ // saludos y cortesía (v7)
+ ['buenos días','🌅','s','social',2],['buenas tardes','🌇','s','social',2],['buenas noches','🌙','s','social',2],
+ ['hasta luego','👋','s','social',2],['bien','👍','a','social',2],['mal','👎','a','social',2],
+ ['¿cómo estás?','🙂','q','social',3],['me llamo','🪪','s','social',3],['¿cómo te llamas?','❔','q','social',3],
+ ['hasta mañana','🌄','s','social',3],['de nada','😊','s','social',3],['con permiso','🙇','s','social',3],['feliz cumpleaños','🎂','s','social',3],
+ ['mucho gusto','🤝','s','social',4],['bienvenido','🚪','s','social',4]
 ];
 const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_');
 const AR_IMG=window.ARASAAC_IMG||{},AR_MAP=window.ARASAAC_MAP||{};
-const V2_START=RAW.findIndex(r=>r[0]==='tortilla'),V4_START=RAW.findIndex(r=>r[0]==='soy');
-const BASE=RAW.map((r,ix)=>({id:norm(r[0])+(r[3]==='palabritas'?'_x':''),w:r[0],e:r[1],t:r[2],c:r[3],lvl:r[4],amin:r[5]||2,amax:r[6]||99,ar:AR_MAP[r[0]]||null,v:ix>=V4_START?4:ix>=V2_START?2:1}));
+const V2_START=RAW.findIndex(r=>r[0]==='tortilla'),V4_START=RAW.findIndex(r=>r[0]==='soy'),V7_START=RAW.findIndex(r=>r[0]==='buenos días');
+const BASE=RAW.map((r,ix)=>({id:norm(r[0])+(r[3]==='palabritas'?'_x':''),w:r[0],e:r[1],t:r[2],c:r[3],lvl:r[4],amin:r[5]||2,amax:r[6]||99,ar:AR_MAP[r[0]]||null,v:ix>=V7_START?7:ix>=V4_START?4:ix>=V2_START?2:1}));
 /* Abecedario y números: se muestran como letra/número grande; la voz dice su nombre */
 const LETRAS=[['A','a'],['B','be'],['C','ce'],['D','de'],['E','e'],['F','efe'],['G','ge'],['H','hache'],['I','i'],['J','jota'],['K','ka'],['L','ele'],['M','eme'],['N','ene'],['Ñ','eñe'],['O','o'],['P','pe'],['Q','cu'],['R','erre'],['S','ese'],['T','te'],['U','u'],['V','ve'],['W','doble ve'],['X','equis'],['Y','i griega'],['Z','zeta']];
 const NUMS=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte'];
@@ -534,7 +545,7 @@ let S=load();
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.profiles)return s}catch(e){}return{profiles:[],active:null,custom:[],customCats:[]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const P=()=>S.profiles.find(p=>p.id===S.active);
-const VOCAB_V=6;
+const VOCAB_V=7;
 const MOVED={4:['estar','tener','hacer'],6:['cerrar','vestir','sentar','puedo','hacer','poner','quitar','compartir','traer','limpiar','tiene','quieres','vf_duermo','vf_veo','vf_hago']};
 const ALL=()=>BASE.concat(S.custom||[]);
 const CATSALL=()=>CATS.concat((S.customCats||[]).map(c=>[c.id,c.e,c.name]));
