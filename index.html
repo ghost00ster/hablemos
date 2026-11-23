@@ -319,6 +319,8 @@ table.st td,table.st th{padding:7px 6px;border-bottom:1px solid var(--line);text
 .tile.kbunk .pic.txt{font-size:calc(var(--tile-min) * .2);color:#555;word-break:break-word}
 .tile.kbunk .lbl{font-size:10px;color:var(--muted);font-weight:800}
 .kbbtns .note{margin:0;flex-basis:100%}
+.kbsave{background:#fff;border:2px solid #BFD3FF;border-radius:16px;padding:12px;margin:4px 0 10px}
+.kbsave .field{min-width:130px}
 .kbcat{border-color:#BFD3FF;background:#F0F5FF}
 .nospeech{background:#FDE7E3;color:#8A2B1E;border-radius:14px;padding:10px 14px;font-weight:800;font-size:14px;margin-bottom:10px}
 </style>
@@ -590,7 +592,7 @@ function presetSettings(p){
     syl:c.some(x=>x.syl)||p.level<=2,
     upper:p.age<=7,
     sym:(p.settings&&p.settings.sym)||'arasaac',
-    voz:(p.settings&&p.settings.voz)||'grabada',
+    voz:(p.settings&&p.settings.voz)||'dispositivo',
     voice:(p.settings&&p.settings.voice)||''
   };
 }
@@ -619,6 +621,8 @@ function speak(text,opt={}){
       u.lang='es-419';const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}
       u.rate=(opt.rate||P()?.settings.rate||.9);u.pitch=opt.pitch||1.05;u.volume=1;
       u.onend=()=>res();u.onerror=()=>res();
+      if(opt.onBoundary)u.onboundary=e=>{if(!e.name||e.name==='word')opt.onBoundary(e.charIndex)};
+      if(opt.onStart)u.onstart=()=>opt.onStart();
       speechSynthesis.speak(u);try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(_){}
       setTimeout(res,Math.max(1500,text.length*260/u.rate));
     }catch(e){toast('Este navegador no tiene voz disponible');res()}
@@ -669,13 +673,25 @@ async function talk(parts,opt={}){
   if(!opt.keep)stopAll();const tok=playToken;unlockAudio();
   const st=P()?.settings||{};const mode=st.voz||'grabada';
   if(mode==='dispositivo'&&hasDeviceVoice()&&!parts.some(p=>p.data)){
-    if(opt.onPart){for(let i=0;i<parts.length;i++){if(tok!==playToken)return;opt.onPart(i);await speak(parts[i].t,{...opt,queue:i>0})}return}
+    if(opt.onPart){
+      // se dice de corrido (entonación natural); cada pictograma se ilumina con el aviso de palabra del navegador o, si no lo da, por tiempo estimado
+      const starts=[];let pos=0;parts.forEach(p=>{starts.push(pos);pos+=p.t.length+1});
+      const full=parts.map(p=>p.t).join(' ');let got=false,cur=-1,t0=Date.now();
+      const at=ci=>{let i=0;for(let j=0;j<starts.length;j++)if(starts[j]<=ci)i=j;return i};
+      const set=i=>{if(i!==cur&&tok===playToken){cur=i;opt.onPart(i)}};
+      set(0);
+      const cps=13*(opt.rate||st.rate||.9);
+      const iv=setInterval(()=>{if(got||tok!==playToken)return;set(at((Date.now()-t0)/1000*cps))},100);
+      await speak(full,{...opt,onBoundary:ci=>{got=true;set(at(ci))},onStart:()=>{t0=Date.now()}});
+      clearInterval(iv);if(tok===playToken&&cur<parts.length-1)set(parts.length-1);
+      return}
     await speak(parts.map(p=>p.t).join(' '),opt);return}
   const userRate=(opt.rate||st.rate||.9)/.9;
   for(let i=0;i<parts.length;i++){
-    if(tok!==playToken)return;const p=parts[i];const data=p.data||AUD[p.k];if(opt.onPart)opt.onPart(i);
+    if(tok!==playToken)return;const p=parts[i];const dev=mode==='dispositivo'&&hasDeviceVoice()&&p.t;const data=p.data||(dev?null:AUD[p.k]);if(opt.onPart)opt.onPart(i);
     const warm=i>0||Date.now()-lastAudioEnd<1500;
     if(data){await playB64(p.data?('r:'+p.k):p.k,data,opt.raw?1:userRate,tok,warm)}
+    else if(dev){await speak(p.t,opt)}
     else{
       // armar la frase con palabras grabadas, si todas existen
       const ids=p.t.split(/\s+/).map(x=>wordIdx()[norm(x).replace(/_/g,'')]||wordIdx()[norm(x)]);
@@ -877,6 +893,7 @@ function kbPanelHTML(st,useStrip){
   return `<div class="panel kbpanel" id="kbPanel">
     <div class="kbrow"><input id="kbIn" type="text" inputmode="text" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Escribe una frase… ej.: buenos días, quiero ir al parque" value="${esc(kbText)}"><button class="btn ghost small" id="kbX" title="Borrar texto">✕</button></div>
     <div class="grid kbgrid ${st.fitz?'fitz':''} ${st.upper?'upper':''}" id="kbOut"></div>
+    <div id="kbSave"></div>
     <div class="kbrow kbbtns"><button class="btn" id="kbSay">🔊 Decir</button>${useStrip?'<button class="btn ok" id="kbUse">➕ Pasar a la frase</button>':''}<button class="btn ghost" id="kbClose">Cerrar</button><span class="note" id="kbInfo"></span></div>
   </div>`;
 }
@@ -885,7 +902,31 @@ function kbRender(){
   kbToks=txParse(kbText);
   out.innerHTML=kbToks.length?kbToks.map((id,i)=>{const w=W(id);return w.c==='texto'?`<button class="tile t-x kbunk" data-k="${i}"><span class="pic txt">${esc(w.w)}</span><span class="lbl">sin pictograma</span></button>`:`<button class="tile t-${w.t} ${w.approx?'kbapx':''}" data-k="${i}">${pic(w)}<span class="lbl">${esc(w.w)}</span></button>`}).join(''):'<p class="sub" style="grid-column:1/-1;margin:6px 2px">Los pictogramas aparecerán aquí mientras escribes.</p>';
   const unk=kbToks.filter(id=>id.startsWith('txt:')).length;
-  const info=$('#kbInfo');if(info)info.textContent=kbToks.length?(unk?`${kbToks.length-unk} de ${kbToks.length} palabras con pictograma`+(!hasDeviceVoice()&&unk?' · las palabras sin pictograma no tienen voz en este navegador':''):'✓ Todas las palabras tienen pictograma'):'';
+  const info=$('#kbInfo');if(info)info.textContent=kbToks.length?(unk?`${kbToks.length-unk} de ${kbToks.length} palabras con pictograma`+(locked?'':' · toca una palabra punteada para guardarla')+(!hasDeviceVoice()&&unk?' · las palabras sin pictograma no tienen voz en este navegador':''):'✓ Todas las palabras tienen pictograma'):'';
+}
+let kbPhoto=null;
+function kbSaveForm(w){
+  newRec=null;kbPhoto=null;const box=$('#kbSave');if(!box)return;
+  const suggestCat=w.approx?w.c:'personas';
+  box.innerHTML=`<div class="kbsave"><b>Guardar “${esc(w.w)}” como palabra propia</b>
+    <p class="note" style="margin:2px 0 8px">${w.approx?'Ahora se muestra con un pictograma parecido. Puedes darle su propia imagen o voz.':'Así tendrá su imagen y aparecerá en el tablero.'}</p>
+    <div class="row"><div class="field"><label>Palabra</label><input id="kW" value="${esc(w.w)}"></div>
+    <div class="field" style="max-width:110px"><label>Emoji</label><input id="kE" maxlength="8" placeholder="⭐" value="${esc(w.approx?w.e||'':'')}"></div></div>
+    <div class="row"><div class="field"><label>Foto o pictograma (opcional)</label><input id="kImg" type="file" accept="image/*"></div>
+    <div class="field"><label>Grupo</label><select id="kC">${CATSALL().filter(c=>!['letras','numeros'].includes(c[0])).map(c=>`<option value="${c[0]}" ${c[0]===suggestCat?'selected':''}>${c[1]} ${esc(c[2])}</option>`).join('')}</select></div></div>
+    <div class="row" style="margin-bottom:8px"><button type="button" class="btn ghost small" id="kRec">🎙️ Grabar mi voz (opcional)</button><button type="button" class="btn ghost small hidden" id="kPlay">▶ Escuchar</button><span class="note" id="kRecMsg" style="margin:0"></span></div>
+    <p class="note" style="margin:0 0 8px">Para usar un pictograma de ARASAAC: búscalo en <a href="https://arasaac.org/pictograms/search" target="_blank" rel="noopener">arasaac.org</a>, descárgalo y súbelo en “Foto o pictograma”.</p>
+    <div class="row"><button type="button" class="btn ok" id="kSave">💾 Guardar palabra</button><button type="button" class="btn ghost" id="kCancel">Cancelar</button></div></div>`;
+  $('#kImg').onchange=async e=>{const f=e.target.files[0];if(f)kbPhoto=await fileToThumb(f)};
+  try{box.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(_){}
+}
+async function kbSaveWord(){
+  const w=$('#kW').value.trim();if(!w){toast('Escribe la palabra');return}
+  const c=$('#kC').value;const t={personas:'p',acciones:'v',verbos:'v',social:'s',sentir:'a',describir:'a',preguntas:'q'}[c]||'n';
+  const nw={rec:newRec||undefined,id:'u_'+norm(w)+'_'+Date.now().toString(36),w,e:$('#kE').value.trim()||'⭐',img:kbPhoto||null,t,c,lvl:1,amin:0,amax:99,custom:true};
+  S.custom.push(nw);const p=P();if(!p.enabled.includes(nw.id))p.enabled.push(nw.id);
+  newRec=null;kbPhoto=null;save();TXIDX=null;
+  $('#kbSave').innerHTML='';kbRender();toast(`“${w}” guardada en ${CATSALL().find(x=>x[0]===c)?.[2]||'tus palabras'}`);
 }
 function kbWire(useStrip,L){
   const inp=$('#kbIn');let t;
@@ -896,7 +937,13 @@ function kbWire(useStrip,L){
     const b=e.target.closest('button');if(!b)return;
     if(b.id==='kbX'){kbText='';inp.value='';kbRender();inp.focus();return}
     if(b.id==='kbClose'){kbOpen=false;rHablar();return}
-    if(b.dataset.k!=null){const w=W(kbToks[+b.dataset.k]);talk([wordPart(w)]);b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');return}
+    if(b.id==='kRec'){recToggle('k');return}
+    if(b.id==='kPlay'){if(newRec)talk([{k:'tmp'+Date.now(),t:'',data:newRec}]);return}
+    if(b.id==='kCancel'){$('#kbSave').innerHTML='';return}
+    if(b.id==='kSave'){await kbSaveWord();return}
+    if(b.dataset.k!=null){const id=kbToks[+b.dataset.k];const w=W(id);talk([wordPart(w)]);b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');
+      if(!locked&&(id.startsWith('txt:')||id.startsWith('apx:')))kbSaveForm(w);
+      return}
     if(b.id==='kbSay'){
       if(!kbToks.length){inp.focus();return}
       const tiles=[...document.querySelectorAll('#kbOut .tile')];if(kbToks.length>=2)logUse('f');
@@ -1239,8 +1286,8 @@ function rAjustes(){
   <div class="panel"><h2>💡 Recomendaciones para las sesiones</h2><div class="tips"><ul style="margin:0;padding-left:18px">${tips.join('')}</ul></div></div>
   <div class="panel"><h2>🔊 Voz</h2>
     <div class="field" style="max-width:520px"><label>Tipo de voz</label><select id="vozSel">
-      <option value="grabada" ${(st.voz||'grabada')==='grabada'?'selected':''}>Voz de Hablemos (grabada · funciona en todos los navegadores)</option>
-      <option value="dispositivo" ${st.voz==='dispositivo'?'selected':''}>Voz del dispositivo</option></select></div>
+      <option value="dispositivo" ${st.voz==='dispositivo'?'selected':''}>Voz del dispositivo (recomendada)</option>
+      <option value="grabada" ${st.voz==='grabada'?'selected':''}>Voz de Hablemos (grabada · funciona en todos los navegadores)</option></select></div>
     <p class="sub">${(st.voz||'grabada')==='grabada'?'Todas las palabras del vocabulario tienen audio grabado y claro. Las palabras propias usan tu grabación, o la voz del dispositivo si no grabaste una.':(voices.length?`${voices.length} voces en español disponibles en este dispositivo.`:'⚠️ Este navegador no ofrece voces en español (pasa en Brave y en algunos Linux). Se usará la voz de Hablemos.')}</p>
     <div class="row"><div class="field ${(st.voz||'grabada')==='grabada'?'hidden':''}"><label>Voz del dispositivo</label><select id="vSel"><option value="">Automática (español latino)</option>${voices.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===st.voice?'selected':''}>${esc(v.name)} (${v.lang})</option>`).join('')}</select></div>
     <div class="field"><label>Velocidad: <span id="rVal">${st.rate}</span></label><input type="range" id="rate" min="0.5" max="1.2" step="0.05" value="${st.rate}"></div>
@@ -1287,7 +1334,7 @@ function rAjustes(){
     if(b.dataset.none){const ids=allW.filter(w=>w.c===b.dataset.none).map(w=>w.id);p.enabled=p.enabled.filter(i=>!ids.includes(i));save();keepOpen(b.dataset.none);return}
     if(b.dataset.delcat){const c=b.dataset.delcat;S.customCats=S.customCats.filter(x=>x.id!==c);const ids=S.custom.filter(w=>w.c===c).map(w=>w.id);S.custom=S.custom.filter(w=>w.c!==c);S.profiles.forEach(x=>x.enabled=x.enabled.filter(i=>!ids.includes(i)));save();rAjustes();return}
     switch(b.id){
-      case'pSave':case'pSaveOnly':{const d=readForm();Object.assign(p,d);if(b.id==='pSave'){const voice=p.settings.voice,sym=p.settings.sym,voz=p.settings.voz;p.settings=presetSettings(p);p.settings.voice=voice;p.settings.sym=sym||'arasaac';p.settings.voz=voz||'grabada';p.enabled=recommend(p);toast(`Vocabulario recomendado: ${p.enabled.length} palabras`)}else toast('Perfil guardado');sentence=[];save();render();break}
+      case'pSave':case'pSaveOnly':{const d=readForm();Object.assign(p,d);if(b.id==='pSave'){const voice=p.settings.voice,sym=p.settings.sym,voz=p.settings.voz;p.settings=presetSettings(p);p.settings.voice=voice;p.settings.sym=sym||'arasaac';p.settings.voz=voz||'dispositivo';p.enabled=recommend(p);toast(`Vocabulario recomendado: ${p.enabled.length} palabras`)}else toast('Perfil guardado');sentence=[];save();render();break}
       case'pNew':{const np=newProfile({name:'Nuevo perfil'});S.profiles.push(np);S.active=np.id;save();render();toast('Perfil creado: completa sus datos');break}
       case'pDel':{if(b.dataset.sure){S.profiles=S.profiles.filter(x=>x.id!==p.id);S.active=S.profiles[0]?.id||null;save();render()}else{b.dataset.sure=1;b.textContent='Toca de nuevo para confirmar'}break}
       case'vTest':talk([{k:'f:test',t:`Hola ${p.name}, ¿quieres jugar?`}]);break;
@@ -1295,7 +1342,7 @@ function rAjustes(){
         const f=$('#nImg').files[0];const img=f?await fileToThumb(f):null;
         const nw={rec:newRec||undefined,id:'u_'+norm(w)+'_'+Date.now().toString(36),w,say:$('#nSay').value.trim()||undefined,e:$('#nE').value.trim()||'⭐',img,t:$('#nT').value,c:$('#nC').value,lvl:1,amin:0,amax:99,custom:true};
         S.custom.push(nw);p.enabled.push(nw.id);newRec=null;save();toast(`“${w}” agregada`);rAjustes();break}
-      case'nRec':recToggle();break;
+      case'nRec':recToggle('n');break;
       case'nPlay':if(newRec)talk([{k:'tmp'+Date.now(),t:'',data:newRec}]);break;
       case'gAdd':{const n=$('#gN').value.trim();if(!n){toast('Escribe el nombre del grupo');return}S.customCats.push({id:'c_'+Date.now().toString(36),name:n,e:$('#gE').value.trim()||'📁'});save();toast('Grupo creado: agrégale palabras');rAjustes();break}
       case'stClr':p.stats={};save();rAjustes();break;
@@ -1320,8 +1367,8 @@ function rAjustes(){
 
 /* ============ GRABAR VOZ PROPIA ============ */
 let newRec=null,mediaRec=null,recTimer=null;
-async function recToggle(){
-  const b=$('#nRec'),msg=$('#nRecMsg');
+async function recToggle(pf='n'){
+  const b=$('#'+pf+'Rec'),msg=$('#'+pf+'RecMsg');
   if(mediaRec&&mediaRec.state==='recording'){mediaRec.stop();return}
   if(!navigator.mediaDevices||!window.MediaRecorder){toast('Este navegador no permite grabar; usa “Subir audio”');return}
   try{
@@ -1330,7 +1377,7 @@ async function recToggle(){
     mediaRec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
     mediaRec.onstop=()=>{clearTimeout(recTimer);stream.getTracks().forEach(t=>t.stop());
       const blob=new Blob(chunks,{type:mediaRec.mimeType||'audio/webm'});const r=new FileReader();
-      r.onload=()=>{newRec=r.result;b.textContent='🎙️ Grabar de nuevo';$('#nPlay').classList.remove('hidden');msg.textContent='Grabación lista ✓';talk([{k:'tmp'+Date.now(),t:'',data:newRec}])};r.readAsDataURL(blob)};
+      r.onload=()=>{newRec=r.result;b.textContent='🎙️ Grabar de nuevo';const pl=$('#'+pf+'Play');if(pl)pl.classList.remove('hidden');msg.textContent='Grabación lista ✓';talk([{k:'tmp'+Date.now(),t:'',data:newRec}])};r.readAsDataURL(blob)};
     mediaRec.start();b.textContent='⏹️ Detener';msg.textContent='Grabando… di la palabra';
     recTimer=setTimeout(()=>{if(mediaRec.state==='recording')mediaRec.stop()},4000);
   }catch(_){toast('No se pudo usar el micrófono; usa “Subir audio”')}
