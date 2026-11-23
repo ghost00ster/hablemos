@@ -306,6 +306,20 @@ table.st td,table.st th{padding:7px 6px;border-bottom:1px solid var(--line);text
   .panel,.kpi{break-inside:avoid;border-color:#ddd}
   textarea{border:0!important;resize:none}
 }
+.kbpanel{padding:12px;border-color:#BFD3FF;background:#F7FAFF}
+.kbrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kbrow input{flex:1;min-width:0;border:2px solid #BFD3FF;border-radius:14px;padding:12px 14px;font-size:18px;font-weight:700;background:#fff;color:var(--ink)}
+.kbrow input:focus{outline:none;border-color:var(--accent)}
+.kbgrid{--tile-min:min(104px,26vw);margin:10px 0;min-height:60px}
+.kbgrid .tile{font-size:13px}
+.kbgrid .tile.speaking{transform:scale(1.08);box-shadow:0 0 0 4px #FFD23F,0 6px 16px rgba(255,170,0,.45)}
+.kbgrid .tile.said{opacity:.55}
+.kbapx::after{content:'≈';position:absolute;top:4px;right:7px;font-weight:900;color:var(--muted);font-size:16px}
+.tile.kbunk{border:3px dashed #C9C2B5;background:#FAF8F4}
+.tile.kbunk .pic.txt{font-size:calc(var(--tile-min) * .2);color:#555;word-break:break-word}
+.tile.kbunk .lbl{font-size:10px;color:var(--muted);font-weight:800}
+.kbbtns .note{margin:0;flex-basis:100%}
+.kbcat{border-color:#BFD3FF;background:#F0F5FF}
 .nospeech{background:#FDE7E3;color:#8A2B1E;border-radius:14px;padding:10px 14px;font-weight:800;font-size:14px;margin-bottom:10px}
 </style>
 </head>
@@ -549,7 +563,8 @@ const VOCAB_V=7;
 const MOVED={4:['estar','tener','hacer'],6:['cerrar','vestir','sentar','puedo','hacer','poner','quitar','compartir','traer','limpiar','tiene','quieres','vf_duermo','vf_veo','vf_hago']};
 const ALL=()=>BASE.concat(S.custom||[]);
 const CATSALL=()=>CATS.concat((S.customCats||[]).map(c=>[c.id,c.e,c.name]));
-const W=id=>ALL().find(w=>w.id===id);
+const W=id=>(id&&id.startsWith&&(id.startsWith('txt:')||id.startsWith('apx:')))?TXW[id]:ALL().find(w=>w.id===id);
+const TXW={};
 let view='hablar', curCat=null, sentence=[], locked=false;
 
 function recommend(p){
@@ -647,7 +662,8 @@ async function playB64(key,b64,rate,tok,skip){
 const hasDeviceVoice=()=>{try{return 'speechSynthesis' in window&&voices.length>0}catch(_){return false}};
 let WORDIDX=null;
 function wordIdx(){if(!WORDIDX){WORDIDX={};BASE.forEach(w=>{const k=norm(w.w);if(!WORDIDX[k]||w.c!=='palabritas')WORDIDX[k]=w.id})}return WORDIDX}
-const wordPart=w=>({k:'w:'+w.id,t:w.say||w.w,data:w.rec||null});
+/* palabras escritas: las aproximadas (perros→perro) se dicen tal cual con la voz del dispositivo; si no hay, con el audio de la palabra base */
+const wordPart=w=>w.approx?(hasDeviceVoice()?{k:'x',t:w.say}:{k:'w:'+w.base,t:w.say}):w.c==='texto'?{k:'x',t:w.w}:({k:'w:'+w.id,t:w.say||w.w,data:w.rec||null});
 /* parts: [{k:clave de audio, t:texto, data:audio propio}] */
 async function talk(parts,opt={}){
   if(!opt.keep)stopAll();const tok=playToken;unlockAudio();
@@ -711,7 +727,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function srcOf(w){if(w.img)return{src:w.img,cls:'ph'};const st=P()?.settings;if((st?.sym||'arasaac')==='arasaac'&&w.ar&&AR_IMG[w.ar])return{src:AR_IMG[w.ar],cls:'ar'};return null}
 const pic=w=>(w.tense==='p'?'<span class="tns" title="pasado">◀ pasó</span>':'')+picBody(w);
-const picBody=w=>{if(w.t==='k'){if(w.c==='numeros'){const n=+w.w;return`<span class="pic txt num">${w.w}</span>${n>0&&n<=10?`<span class="qty">${'●'.repeat(n)}</span>`:''}`}return`<span class="pic txt let">${w.w}<small>${w.w.toLowerCase()}</small></span>`}const s=srcOf(w);if(s)return`<img class="${s.cls}" src="${s.src}" alt="">`;if(w.c==='palabritas'&&(P()?.settings.sym||'arasaac')==='arasaac')return`<span class="pic txt">${esc(w.w)}</span>`;return`<span class="pic">${w.e||'⬜'}</span>`};
+const picBody=w=>{if(w.c==='texto')return`<span class="pic txt">${esc(w.w)}</span>`;if(w.t==='k'){if(w.c==='numeros'){const n=+w.w;return`<span class="pic txt num">${w.w}</span>${n>0&&n<=10?`<span class="qty">${'●'.repeat(n)}</span>`:''}`}return`<span class="pic txt let">${w.w}<small>${w.w.toLowerCase()}</small></span>`}const s=srcOf(w);if(s)return`<img class="${s.cls}" src="${s.src}" alt="">`;if(w.c==='palabritas'&&(P()?.settings.sym||'arasaac')==='arasaac')return`<span class="pic txt">${esc(w.w)}</span>`;return`<span class="pic">${w.e||'⬜'}</span>`};
 const lblOf=w=>w.t==='k'?w.say:w.w;
 const tile=(w,extra='')=>`<button class="tile t-${w.t}" data-id="${w.id}" ${extra}>${pic(w)}<span class="lbl">${esc(lblOf(w))}</span></button>`;
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
@@ -776,19 +792,25 @@ function rHablar(){
       <button class="sbtn speak" id="sSpeak"><span class="ic">🔊</span>Decir</button></div>`;
   }
   if(!words.length){h+=`<div class="panel"><h2>No hay palabras activas</h2><p class="sub">Ve a Ajustes → Grupos de palabras para activar vocabulario.</p></div></div>`;$('#main').innerHTML=h;return}
+  const kbBtn=`<button class="cat kbcat ${kbOpen?'on':''}" id="sKb"><span class="e">⌨️</span>Escribir</button>`;
+  if(kbOpen)h+=kbPanelHTML(st,useStrip);
   if(p.level<=2){
+    h+=`<div class="cats">${kbBtn}</div>`;
     h+=`<div class="grid" id="grid">${words.map(w=>tile(w)).join('')}</div>`;
   }else{
     const core=CORE_IDS.map(W).filter(w=>w&&p.enabled.includes(w.id));
     const cats=CATSALL().filter(c=>words.some(w=>w.c===c[0]&&!CORE_IDS.includes(w.id)));
     if(!curCat||!cats.find(c=>c[0]===curCat))curCat=cats[0]?.[0];
     if(core.length)h+=`<div class="core" id="core">${core.map(w=>tile(w)).join('')}</div>`;
-    h+=`<div class="cats" id="cats">${cats.map(c=>`<button class="cat ${c[0]===curCat?'on':''}" data-c="${c[0]}"><span class="e">${c[1]}</span>${esc(c[2])}</button>`).join('')}</div>`;
+    h+=`<div class="cats" id="cats">${kbBtn}${cats.map(c=>`<button class="cat ${c[0]===curCat?'on':''}" data-c="${c[0]}"><span class="e">${c[1]}</span>${esc(c[2])}</button>`).join('')}</div>`;
     h+=`<div class="grid" id="grid">${words.filter(w=>w.c===curCat&&!CORE_IDS.includes(w.id)).map(w=>tile(w)).join('')}</div>`;
   }
   h+='</div><p class="note" style="text-align:center">Pictogramas: Sergio Palao · ARASAAC · CC BY-NC-SA · Gobierno de Aragón</p>';
   $('#main').innerHTML=h;
+  if(kbOpen)kbWire(useStrip,L);
   $('#main').onclick=async e=>{
+    if(e.target.closest('#sKb')){kbOpen=!kbOpen;rHablar();if(kbOpen)setTimeout(()=>{const i=$('#kbIn');if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(_){}}},50);return}
+    if(e.target.closest('#kbPanel'))return;   // el panel de escribir tiene sus propios botones
     const c=e.target.closest('.cat');if(c){curCat=c.dataset.c;rHablar();return}
     const t=e.target.closest('.tile');
     if(t){if(!tapOk())return;const w=W(t.dataset.id);t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');
@@ -802,6 +824,93 @@ function rHablar(){
   let pressT;const sb=$('#sBack');
   if(sb){sb.onpointerdown=()=>{pressT=setTimeout(()=>{sentence=[];$('#sw').innerHTML=stripHTML();toast('Frase borrada')},700)};sb.onpointerup=sb.onpointerleave=()=>clearTimeout(pressT)}
 }
+/* ============ ESCRIBIR → PICTOGRAMAS ============ */
+let kbOpen=false,kbText='',kbToks=[];
+const nkey=t=>t.toLowerCase().replace(/[¿?¡!.,;:"“”()]/g,' ').replace(/\s+/g,' ').trim();
+const nflat=t=>nkey(t).normalize('NFD').replace(/[̀-ͯ]/g,'');
+let TXIDX=null,TXN=-1;
+const TX_ALIAS={si:'si',se:null,al:'a_x',del:'de_x',los:'el_x',las:'la_x',unos:'un_x',unas:'una_x',mis:'mi_x',tu:'tu',quiere:'quiero',quieren:'quiero',queremos:'quiero',puede:'puedo',pueden:'puedo',podemos:'puedo',
+  tienen:'tiene',estan:'esta',son:'es',van:'va',juega:'jugar',juegas:'jugar',juegan:'jugar',jugamos:'jugar',duerme:'dormir',duermen:'dormir',necesita:'necesito',necesitas:'necesito',
+  gusta:'gustar',gustan:'gustar',duele:'vf_me_duele',dice:'decir',sabe:'saber',hace:'hacer',hacen:'hacer',pone:'poner',sale:'salir',viene:'venir',vienen:'venir',
+  ve:'ver',vemos:'ver',lee:'leer',da:'dar',tomo:'tomar',mama:'mama',papa:'papa',mami:'mama',papi:'papa',ok:'vaya',gracia:'gracias',perrito:'perro',gatito:'gato',nino:'cipote',nina:'cipota',ninos:'cipote',ninas:'cipota',chico:'cipote',chica:'cipota',cayo:'vf_me_cai',cai:'vf_me_cai',comio:'vf_comi',durmio:'vf_dormi',bebio:'vf_bebi',tambien:'tambien_x'};
+function txIndex(){
+  const all=ALL();if(TXIDX&&TXN===all.length)return TXIDX;
+  const ex={},fl={},ids={};
+  const add=(text,w,pr)=>{const k=nkey(text),f=nflat(text);if(!k)return;
+    if(!ex[k]||pr>ex[k].p)ex[k]={w,p:pr};if(!fl[f]||pr>fl[f].p)fl[f]={w,p:pr}};
+  all.forEach(w=>{ids[w.id]=w;if(w.c==='letras')return;const pr=w.custom?4:w.c==='palabritas'?1:w.c==='numeros'?1.5:2;add(w.w,w,pr);if(w.say&&w.say!==w.w)add(w.say,w,pr-.5)});
+  TXN=all.length;TXIDX={ex,fl,ids};return TXIDX;
+}
+function txGuess(tok){
+  const I=txIndex(),f=nflat(tok);if(f.length<=2)return null;
+  const tries=[];
+  if(/es$/.test(f))tries.push(f.slice(0,-2));
+  if(/s$/.test(f))tries.push(f.slice(0,-1));
+  tries.push(f.replace(/ito$/,'o'),f.replace(/ita$/,'a'),f.replace(/itos$/,'o'),f.replace(/itas$/,'a'));
+  if(/a$/.test(f))tries.push(f.slice(0,-1)+'o');
+  if(/as$/.test(f))tries.push(f.slice(0,-2)+'o');
+  const stem=f.replace(/(amos|emos|imos|an|en|as|es|o|a|e)$/,'');
+  if(stem.length>=3)tries.push(stem+'ar',stem+'er',stem+'ir');
+  for(const t of tries){if(t&&t!==f&&I.fl[t])return I.fl[t].w}
+  return null;
+}
+function txParse(text){
+  const I=txIndex();
+  const raw=text.replace(/[¿?¡!.,;:"“”()]/g,' ').split(/\s+/).filter(Boolean);
+  const out=[];
+  for(let i=0;i<raw.length;){
+    let hit=null,len=0;
+    for(let n=Math.min(4,raw.length-i);n>=1;n--){const ph=raw.slice(i,i+n).join(' ');const fk=nflat(ph);const e=I.ex[nkey(ph)]||(fk.length>2?I.fl[fk]:null)||(n===1&&TX_ALIAS[fk]&&I.ids[TX_ALIAS[fk]]?{w:I.ids[TX_ALIAS[fk]],alias:true}:null);if(e){hit=e.w;len=n;break}}
+    // con signos de pregunta: "¿cómo estás?" escrito con o sin signos
+    if(hit){const typed=raw.slice(i,i+len).join(' ');
+      if(nflat(typed)!==nflat(hit.w)&&nflat(typed)!==nflat(hit.say||'')){const id='apx:'+hit.id+':'+nflat(typed);TXW[id]={...hit,id,w:typed,say:typed,approx:true,base:hit.id,custom:false};out.push(id)}
+      else out.push(hit.id);
+      i+=len;continue}
+    const tok=raw[i];const g=txGuess(tok);
+    if(g){const id='apx:'+g.id+':'+nflat(tok);TXW[id]={...g,id,w:tok,say:tok,approx:true,base:g.id,custom:false};out.push(id)}
+    else{const id='txt:'+tok.toLowerCase();TXW[id]={id,w:tok,say:tok,e:'',t:'x',c:'texto'};out.push(id)}
+    i++;
+  }
+  return out;
+}
+function kbPanelHTML(st,useStrip){
+  return `<div class="panel kbpanel" id="kbPanel">
+    <div class="kbrow"><input id="kbIn" type="text" inputmode="text" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Escribe una frase… ej.: buenos días, quiero ir al parque" value="${esc(kbText)}"><button class="btn ghost small" id="kbX" title="Borrar texto">✕</button></div>
+    <div class="grid kbgrid ${st.fitz?'fitz':''} ${st.upper?'upper':''}" id="kbOut"></div>
+    <div class="kbrow kbbtns"><button class="btn" id="kbSay">🔊 Decir</button>${useStrip?'<button class="btn ok" id="kbUse">➕ Pasar a la frase</button>':''}<button class="btn ghost" id="kbClose">Cerrar</button><span class="note" id="kbInfo"></span></div>
+  </div>`;
+}
+function kbRender(){
+  const out=$('#kbOut');if(!out)return;
+  kbToks=txParse(kbText);
+  out.innerHTML=kbToks.length?kbToks.map((id,i)=>{const w=W(id);return w.c==='texto'?`<button class="tile t-x kbunk" data-k="${i}"><span class="pic txt">${esc(w.w)}</span><span class="lbl">sin pictograma</span></button>`:`<button class="tile t-${w.t} ${w.approx?'kbapx':''}" data-k="${i}">${pic(w)}<span class="lbl">${esc(w.w)}</span></button>`}).join(''):'<p class="sub" style="grid-column:1/-1;margin:6px 2px">Los pictogramas aparecerán aquí mientras escribes.</p>';
+  const unk=kbToks.filter(id=>id.startsWith('txt:')).length;
+  const info=$('#kbInfo');if(info)info.textContent=kbToks.length?(unk?`${kbToks.length-unk} de ${kbToks.length} palabras con pictograma`+(!hasDeviceVoice()&&unk?' · las palabras sin pictograma no tienen voz en este navegador':''):'✓ Todas las palabras tienen pictograma'):'';
+}
+function kbWire(useStrip,L){
+  const inp=$('#kbIn');let t;
+  inp.oninput=()=>{kbText=inp.value;clearTimeout(t);t=setTimeout(kbRender,120)};
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#kbSay').click()}};
+  kbRender();
+  $('#kbPanel').onclick=async e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.id==='kbX'){kbText='';inp.value='';kbRender();inp.focus();return}
+    if(b.id==='kbClose'){kbOpen=false;rHablar();return}
+    if(b.dataset.k!=null){const w=W(kbToks[+b.dataset.k]);talk([wordPart(w)]);b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');return}
+    if(b.id==='kbSay'){
+      if(!kbToks.length){inp.focus();return}
+      const tiles=[...document.querySelectorAll('#kbOut .tile')];if(kbToks.length>=2)logUse('f');
+      stopAll();try{inp.blur()}catch(_){}
+      await talk(kbToks.map(id=>wordPart(W(id))),{keep:true,onPart:i=>{tiles.forEach((x,j)=>{x.classList.toggle('speaking',j===i);x.classList.toggle('said',j<i)});const x=tiles[i];if(x&&x.scrollIntoView)try{x.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(_){}}});
+      tiles.forEach(x=>x.classList.remove('speaking','said'));return}
+    if(b.id==='kbUse'){
+      if(!kbToks.length)return;const max=Math.max(L.strip||0,12);
+      const add=kbToks.slice(0,Math.max(0,max-sentence.length));sentence.push(...add);
+      if(add.length<kbToks.length)toast('La frase quedó recortada por su largo');
+      kbText='';kbOpen=false;rHablar();return}
+  };
+}
+
 function stripHTML(){
   if(!sentence.length)return`<span class="ph">${lastSentence.length?'Toca <b>Decir</b> para repetir la última frase, o arma una nueva…':'Toca pictogramas para armar tu frase…'}</span>`;
   return sentence.map((id,i)=>{const w=W(id);return w?`<div class="chip t-${w.t}" data-i="${i}">${pic(w)}<span class="lbl">${esc(w.t==='k'?w.w:w.w)}</span></div>`:''}).join('');
