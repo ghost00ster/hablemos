@@ -308,7 +308,7 @@ table.st td,table.st th{padding:7px 6px;border-bottom:1px solid var(--line);text
 }
 .kbpanel{padding:12px;border-color:#BFD3FF;background:#F7FAFF}
 .kbrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.kbrow input{flex:1;min-width:0;border:2px solid #BFD3FF;border-radius:14px;padding:12px 14px;font-size:18px;font-weight:700;background:#fff;color:var(--ink)}
+.kbrow input{flex:1;min-width:0;border:2px solid #BFD3FF;border-radius:14px;padding:12px 16px;font-size:clamp(22px,5.2vw,28px);font-weight:800;letter-spacing:.2px;background:#fff;color:var(--ink)}
 .kbrow input:focus{outline:none;border-color:var(--accent)}
 .kbgrid{--tile-min:min(104px,26vw);margin:10px 0;min-height:60px}
 .kbgrid .tile{font-size:13px}
@@ -321,6 +321,24 @@ table.st td,table.st th{padding:7px 6px;border-bottom:1px solid var(--line);text
 .kbbtns .note{margin:0;flex-basis:100%}
 .kbsave{background:#fff;border:2px solid #BFD3FF;border-radius:16px;padding:12px;margin:4px 0 10px}
 .kbsave .field{min-width:130px}
+.btn.yt{background:#E62117;color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.ytideas{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.ytideas .cat{text-decoration:none;color:inherit;font-size:14px;padding:6px 12px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.vcard{position:relative}
+.vplay{width:100%;border:3px solid var(--line);background:#fff;border-radius:var(--radius);padding:8px;display:flex;flex-direction:column;gap:8px;text-align:left;font-size:16px}
+.vthumb{position:relative;display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#FFB570,#FF8FB8)}
+.vthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.vico{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
+.vdel{position:absolute;top:14px;right:14px;border:0;border-radius:10px;background:rgba(255,255,255,.92);font-weight:900;padding:6px 10px;color:var(--warn)}
+.vdel.sure{background:var(--warn);color:#fff}
+.vmodal{background:rgba(10,10,20,.85);z-index:40}
+.vbox{width:min(1100px,100%);background:#111;border-radius:20px;padding:12px;color:#fff}
+.vbox .note,.vbox .note a{color:#ddd}
+.vtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;font-size:17px}
+.vtop .btn{font-size:17px;padding:12px 18px}
+.vframe{position:relative;aspect-ratio:16/9;width:100%;max-height:75vh;border-radius:12px;overflow:hidden;background:#000}
+.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+@media (max-width:420px){nav.tabs button{font-size:10.5px;padding:6px 2px}nav.tabs button .ic{font-size:22px}}
 .kbcat{border-color:#BFD3FF;background:#F0F5FF}
 .nospeech{background:#FDE7E3;color:#8A2B1E;border-radius:14px;padding:10px 14px;font-weight:800;font-size:14px;margin-bottom:10px}
 </style>
@@ -782,14 +800,14 @@ function tileSize(L,st){
   return Math.max(84,px);
 }
 function renderTabs(){
-  const t=[['hablar','💬','Hablar'],['practicar','🗣️','Practicar'],['juegos','🎮','Juegos'],['agenda','🗓️','Agenda'],['ajustes','⚙️','Ajustes']].filter(x=>!(locked&&x[0]==='ajustes'));
+  const t=[['hablar','💬','Hablar'],['practicar','🗣️','Practicar'],['juegos','🎮','Juegos'],['videos','📺','Videos'],['agenda','🗓️','Agenda'],['ajustes','⚙️','Ajustes']].filter(x=>!(locked&&x[0]==='ajustes'));
   $('#tabs').innerHTML=t.map(x=>`<button data-v="${x[0]}" class="${view===x[0]||(view==='informe'&&x[0]==='ajustes')?'on':''}"><span class="ic">${x[1]}</span>${x[2]}</button>`).join('');
 }
 function render(){
   if(!P()){onboarding();return}
   applyLook();renderTabs();requestAnimationFrame(()=>{const hd=document.querySelector('header');if(hd)document.documentElement.style.setProperty('--hdr',hd.offsetHeight+'px')});
   if(locked&&view==='informe')view='hablar';
-  ({hablar:rHablar,practicar:rPracticar,juegos:rJuegos,agenda:rAgenda,ajustes:rAjustes,informe:rInforme})[view]();
+  ({hablar:rHablar,practicar:rPracticar,juegos:rJuegos,videos:rVideos,agenda:rAgenda,ajustes:rAjustes,informe:rInforme})[view]();
   window.scrollTo&&view!=='hablar'&&0;
 }
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;stopAll();render();window.scrollTo(0,0)};
@@ -848,7 +866,7 @@ let TXIDX=null,TXN=-1;
 const TX_ALIAS={si:'si',se:null,al:'a_x',del:'de_x',los:'el_x',las:'la_x',unos:'un_x',unas:'una_x',mis:'mi_x',tu:'tu',quiere:'quiero',quieren:'quiero',queremos:'quiero',puede:'puedo',pueden:'puedo',podemos:'puedo',
   tienen:'tiene',estan:'esta',son:'es',van:'va',juega:'jugar',juegas:'jugar',juegan:'jugar',jugamos:'jugar',duerme:'dormir',duermen:'dormir',necesita:'necesito',necesitas:'necesito',
   gusta:'gustar',gustan:'gustar',duele:'vf_me_duele',dice:'decir',sabe:'saber',hace:'hacer',hacen:'hacer',pone:'poner',sale:'salir',viene:'venir',vienen:'venir',
-  ve:'ver',vemos:'ver',lee:'leer',da:'dar',tomo:'tomar',mama:'mama',papa:'papa',mami:'mama',papi:'papa',ok:'vaya',gracia:'gracias',perrito:'perro',gatito:'gato',nino:'cipote',nina:'cipota',ninos:'cipote',ninas:'cipota',chico:'cipote',chica:'cipota',cayo:'vf_me_cai',cai:'vf_me_cai',comio:'vf_comi',durmio:'vf_dormi',bebio:'vf_bebi',tambien:'tambien_x'};
+  ve:'ver',vemos:'ver',lee:'leer',da:'dar',tomo:'tomar',mama:'mama',papa:'papa',mami:'mama',papi:'papa',ok:'vaya',gracia:'gracias',perrito:'perro',gatito:'gato',nino:'cipote',nina:'cipota',ninos:'cipote',ninas:'cipota',chico:'cipote',chica:'cipota',cancion:'musica',canciones:'musica',cantar:'cantar',video:'tele',videos:'tele',cayo:'vf_me_cai',cai:'vf_me_cai',comio:'vf_comi',durmio:'vf_dormi',bebio:'vf_bebi',tambien:'tambien_x'};
 function txIndex(){
   const all=ALL();if(TXIDX&&TXN===all.length)return TXIDX;
   const ex={},fl={},ids={};
@@ -894,13 +912,14 @@ function kbPanelHTML(st,useStrip){
     <div class="kbrow"><input id="kbIn" type="text" inputmode="text" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Escribe una frase… ej.: buenos días, quiero ir al parque" value="${esc(kbText)}"><button class="btn ghost small" id="kbX" title="Borrar texto">✕</button></div>
     <div class="grid kbgrid ${st.fitz?'fitz':''} ${st.upper?'upper':''}" id="kbOut"></div>
     <div id="kbSave"></div>
-    <div class="kbrow kbbtns"><button class="btn" id="kbSay">🔊 Decir</button>${useStrip?'<button class="btn ok" id="kbUse">➕ Pasar a la frase</button>':''}<button class="btn ghost" id="kbClose">Cerrar</button><span class="note" id="kbInfo"></span></div>
+    <div class="kbrow kbbtns"><button class="btn" id="kbSay">🔊 Decir</button>${useStrip?'<button class="btn ok" id="kbUse">➕ Pasar a la frase</button>':''}${locked?'':'<a class="btn yt" id="kbYt" href="https://www.youtube.com/results" target="_blank" rel="noopener">▶️ Buscar video</a>'}<button class="btn ghost" id="kbClose">Cerrar</button><span class="note" id="kbInfo"></span></div>
   </div>`;
 }
 function kbRender(){
   const out=$('#kbOut');if(!out)return;
   kbToks=txParse(kbText);
   out.innerHTML=kbToks.length?kbToks.map((id,i)=>{const w=W(id);return w.c==='texto'?`<button class="tile t-x kbunk" data-k="${i}"><span class="pic txt">${esc(w.w)}</span><span class="lbl">sin pictograma</span></button>`:`<button class="tile t-${w.t} ${w.approx?'kbapx':''}" data-k="${i}">${pic(w)}<span class="lbl">${esc(w.w)}</span></button>`}).join(''):'<p class="sub" style="grid-column:1/-1;margin:6px 2px">Los pictogramas aparecerán aquí mientras escribes.</p>';
+  const yt=$('#kbYt');if(yt)yt.href=ytSearchURL(kbText);
   const unk=kbToks.filter(id=>id.startsWith('txt:')).length;
   const info=$('#kbInfo');if(info)info.textContent=kbToks.length?(unk?`${kbToks.length-unk} de ${kbToks.length} palabras con pictograma`+(locked?'':' · toca una palabra punteada para guardarla')+(!hasDeviceVoice()&&unk?' · las palabras sin pictograma no tienen voz en este navegador':''):'✓ Todas las palabras tienen pictograma'):'';
 }
@@ -1158,6 +1177,48 @@ function endScreen(txt,ratio){
   <div class="pbtns"><button class="btn ok" id="gAgain">🔁 Jugar otra vez</button><button class="btn ghost" id="gExit">← Otros juegos</button></div></div>`;
   burst();
   $('#main').onclick=e=>{if(e.target.closest('#gAgain')){const g=G.game;G={game:g,round:0,ok:0,total:8};gstat(g).n++;save();newRound()}if(e.target.closest('#gExit')){G={game:null};render()}};
+}
+
+/* ============ VIDEOS DE YOUTUBE ============ */
+const ytSearchURL=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent((q||'').trim());
+const ytId=u=>{u=(u||'').trim();const m=u.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);if(m)return m[1];return /^[A-Za-z0-9_-]{11}$/.test(u)?u:null};
+const YT_IDEAS=['canciones infantiles','cuentos infantiles','las vocales','los colores','los números','sonidos de animales','abecedario','partes del cuerpo','lavarse las manos canción','emociones para niños','pictogramas rutina','lengua de señas niños'];
+function rVideos(){
+  const p=P();p.videos=p.videos||[];
+  let h=`<div class="panel"><h2>📺 Videos</h2><p class="sub">${locked?'Toca un video para verlo.':`Lista de videos para ${esc(p.name)}: se ven dentro de la app, sin recomendaciones ni anuncios de YouTube alrededor. Busca en YouTube, copia el enlace del video y agrégalo aquí.`}</p>`;
+  if(!locked){
+    h+=`<div class="kbrow" style="margin-bottom:8px"><input id="ytQ" type="search" placeholder="Buscar en YouTube… ej.: canción de los colores" style="font-size:clamp(18px,4.5vw,22px)"><a class="btn yt" id="ytGo" href="https://www.youtube.com/results" target="_blank" rel="noopener">▶️ Buscar</a></div>
+    <div class="ytideas">${YT_IDEAS.map(q=>`<a class="cat" href="${ytSearchURL(q)}" target="_blank" rel="noopener">${esc(q)}</a>`).join('')}</div>
+    <h3>➕ Agregar video a la lista</h3>
+    <div class="row"><div class="field" style="flex:2"><label>Enlace del video (en YouTube: Compartir → Copiar enlace)</label><input id="ytUrl" placeholder="https://youtu.be/…" inputmode="url"></div>
+    <div class="field"><label>Nombre (opcional)</label><input id="ytTitle" placeholder="ej.: Canción de los colores"></div></div>
+    <button class="btn" id="ytAdd">Agregar a la lista</button>`;
+  }
+  h+=`</div>`;
+  h+=p.videos.length?`<div class="vgrid">${p.videos.map((v,i)=>`<div class="vcard"><button class="vplay" data-v="${i}"><span class="vthumb"><img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" onerror="this.remove()"><span class="vico">▶️</span></span><b>${esc(v.title||'Video')}</b></button>${locked?'':`<button class="vdel" data-del="${i}" title="Quitar de la lista">✕</button>`}</div>`).join('')}</div>`
+    :`<div class="panel"><p class="sub" style="margin:0">${locked?'Todavía no hay videos. Pídele a un adulto que agregue algunos.':'La lista está vacía. Busca un video, copia su enlace y pégalo arriba.'}</p></div>`;
+  $('#main').innerHTML=h;
+  const q=$('#ytQ'),go=$('#ytGo');
+  if(q){q.oninput=()=>{go.href=ytSearchURL(q.value)};q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go.href=ytSearchURL(q.value);go.click()}}}
+  $('#main').onclick=e=>{
+    const pl=e.target.closest('.vplay');if(pl){ytPlay(p.videos[+pl.dataset.v]);return}
+    const d=e.target.closest('[data-del]');if(d){const i=+d.dataset.del;if(d.dataset.sure){p.videos.splice(i,1);save();rVideos()}else{d.dataset.sure=1;d.textContent='¿Quitar?';d.classList.add('sure')}return}
+    if(e.target.closest('#ytAdd')){
+      const id=ytId($('#ytUrl').value);if(!id){toast('No reconozco ese enlace de YouTube');return}
+      if(p.videos.some(v=>v.id===id)){toast('Ese video ya está en la lista');return}
+      p.videos.unshift({id,title:$('#ytTitle').value.trim()||'Video '+(p.videos.length+1)});save();toast('Video agregado');rVideos()}
+  };
+}
+function ytPlay(v){
+  if(!v)return;stopAll();
+  const m=document.createElement('div');m.className='modal vmodal';
+  m.innerHTML=`<div class="vbox"><div class="vtop"><b>${esc(v.title||'Video')}</b><button class="btn" id="vClose">✕ Cerrar</button></div>
+    <div class="vframe"><iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="${esc(v.title||'Video')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <p class="note" style="text-align:center;margin:8px 0 0">¿No se ve? <a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">Ábrelo en YouTube</a></p></div>`;
+  document.body.appendChild(m);
+  const close=()=>m.remove();
+  m.onclick=e=>{if(e.target===m||e.target.closest('#vClose'))close()};
+  document.addEventListener('keydown',function k(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',k)}});
 }
 
 /* ============ INFORME DE AVANCES ============ */
