@@ -339,6 +339,8 @@ table.st td,table.st th{padding:7px 6px;border-bottom:1px solid var(--line);text
 .vframe{position:relative;aspect-ratio:16/9;width:100%;max-height:75vh;border-radius:12px;overflow:hidden;background:#000}
 .vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 @media (max-width:420px){nav.tabs button{font-size:10.5px;padding:6px 2px}nav.tabs button .ic{font-size:22px}}
+.striphint{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#FFF3D6;border:2px solid #F3DCA2;border-radius:16px;padding:10px 12px;margin-bottom:10px;font-weight:700;font-size:14px}
+.striphint span{flex:1 1 260px}
 .kbcat{border-color:#BFD3FF;background:#F0F5FF}
 .nospeech{background:#FDE7E3;color:#8A2B1E;border-radius:14px;padding:10px 14px;font-weight:800;font-size:14px;margin-bottom:10px}
 </style>
@@ -816,7 +818,9 @@ $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.da
 function rHablar(){
   const p=P(),st=p.settings,L=LEVELS[p.level-1];
   const words=enabledWords();
-  const useStrip=!!L.strip;
+  const stripMode=st.stripMode||'auto';
+  const useStrip=stripMode==='on'||(stripMode==='auto'&&!!L.strip);
+  const maxLen=L.strip||(p.level===1?2:3);
   const wrap=`<div class="${st.fitz?'fitz':''} ${st.upper?'upper':''}">`;
   let h=(!('speechSynthesis' in window)&&!Object.keys(AUD).length)?`<div class="nospeech">🔇 Este navegador no tiene voz. Prueba con Chrome, Safari o Edge actualizados.</div>`:'';
   h+=wrap;
@@ -826,6 +830,7 @@ function rHablar(){
       <button class="sbtn speak" id="sSpeak"><span class="ic">🔊</span>Decir</button></div>`;
   }
   if(!words.length){h+=`<div class="panel"><h2>No hay palabras activas</h2><p class="sub">Ve a Ajustes → Grupos de palabras para activar vocabulario.</p></div></div>`;$('#main').innerHTML=h;return}
+  if(!useStrip&&!locked&&stripMode==='auto'&&!st.hideStripHint)h+=`<div class="striphint"><span>💡 En el nivel ${p.level} cada pictograma se dice al tocarlo y no aparece la barra de frase (con <b>Decir</b> y <b>Borrar</b>).</span><button class="btn small" id="shOn">Mostrar barra de frase</button><button class="btn ghost small" id="shHide">Ocultar aviso</button></div>`;
   const kbBtn=`<button class="cat kbcat ${kbOpen?'on':''}" id="sKb"><span class="e">⌨️</span>Escribir</button>`;
   if(kbOpen)h+=kbPanelHTML(st,useStrip);
   if(p.level<=2){
@@ -845,11 +850,13 @@ function rHablar(){
   $('#main').onclick=async e=>{
     if(e.target.closest('#sKb')){kbOpen=!kbOpen;rHablar();if(kbOpen)setTimeout(()=>{const i=$('#kbIn');if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(_){}}},50);return}
     if(e.target.closest('#kbPanel'))return;   // el panel de escribir tiene sus propios botones
+    if(e.target.closest('#shOn')){st.stripMode='on';save();toast('Barra de frase activada');rHablar();return}
+    if(e.target.closest('#shHide')){st.hideStripHint=true;save();rHablar();return}
     const c=e.target.closest('.cat');if(c){curCat=c.dataset.c;rHablar();return}
     const t=e.target.closest('.tile');
     if(t){if(!tapOk())return;const w=W(t.dataset.id);t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');
       sayQueued(w);logUse('t',w.id);
-      if(useStrip){if(sentence.length>=L.strip){toast(`Frase de hasta ${L.strip} palabras en este nivel`);return}sentence.push(w.id);const swEl=$('#sw');if(swEl.classList.contains('saying')){swEl.insertAdjacentHTML('beforeend',`<div class="chip t-${w.t}" data-i="${sentence.length-1}">${pic(w)}<span class="lbl">${esc(w.w)}</span></div>`)}else swEl.innerHTML=stripHTML();const sw=$('#sw');sw.scrollLeft=sw.scrollWidth}
+      if(useStrip){if(sentence.length>=maxLen){toast(`Frase de hasta ${maxLen} palabras en este nivel`);return}sentence.push(w.id);const swEl=$('#sw');if(swEl.classList.contains('saying')){swEl.insertAdjacentHTML('beforeend',`<div class="chip t-${w.t}" data-i="${sentence.length-1}">${pic(w)}<span class="lbl">${esc(w.w)}</span></div>`)}else swEl.innerHTML=stripHTML();const sw=$('#sw');sw.scrollLeft=sw.scrollWidth}
       return}
     if(e.target.closest('#sBack')){sentence.pop();$('#sw').innerHTML=stripHTML();return}
     if(e.target.closest('#sSpeak')){await sayStrip();return}
@@ -1328,7 +1335,7 @@ function onboarding(){
    <div class="row" style="margin-top:16px"><button class="btn" id="obGo">Crear tablero ✨</button></div>
    <p class="note">Hablemos es una herramienta de apoyo para familias y terapeutas; no reemplaza la evaluación ni la terapia con un profesional del lenguaje.</p><p class="note">Pictogramas: Sergio Palao. Origen: <a href="https://arasaac.org" target="_blank" rel="noopener">ARASAAC</a>. Licencia: CC BY-NC-SA. Propiedad: Gobierno de Aragón (España).</p></div>`;
   wireForm($('#ob'));
-  $('#obGo').onclick=()=>{const p=newProfile(readForm());S.profiles.push(p);S.active=p.id;save();view='hablar';talk([{k:'w:hola',t:'Hola '+p.name}]);render()};
+  $('#obGo').onclick=()=>{const p=newProfile(readForm());S.profiles.push(p);S.active=p.id;save();view='hablar';talk([{k:'w:hola',t:'Hola '+p.name}]);render();window.scrollTo(0,0)};
 }
 function rAjustes(){
   const p=P(),st=p.settings;
@@ -1355,6 +1362,10 @@ function rAjustes(){
     <button class="btn ghost" id="vTest">▶ Probar</button></div>
   </div>
   <div class="panel"><h2>🖥️ Pantalla</h2>
+  <div class="field" style="max-width:520px"><label>Barra de frase (arriba, con Decir y Borrar)</label><select id="stripSel">
+    <option value="auto" ${(st.stripMode||'auto')==='auto'?'selected':''}>Según el nivel (aparece desde el nivel 3)</option>
+    <option value="on" ${st.stripMode==='on'?'selected':''}>Mostrar siempre</option>
+    <option value="off" ${st.stripMode==='off'?'selected':''}>Ocultar siempre</option></select></div>
   <div class="field" style="max-width:420px"><label>Tipo de imagen</label><select id="symSel"><option value="arasaac" ${(st.sym||'arasaac')==='arasaac'?'selected':''}>Pictogramas ARASAAC (recomendado)</option><option value="emoji" ${st.sym==='emoji'?'selected':''}>Emojis</option></select></div>
   <div class="checks">
     ${[['fitz','Colores por tipo de palabra (clave Fitzgerald)'],['upper','Texto en MAYÚSCULAS'],['low','Baja estimulación (sin animaciones, colores suaves)'],['deb','Evitar toques repetidos accidentales'],['big','Pictogramas más grandes'],['syl','Practicar por sílabas al repetir']].map(([k,l])=>`<label class="check ${st[k]?'on':''}"><input type="checkbox" data-s="${k}" ${st[k]?'checked':''}><span>${l}</span></label>`).join('')}
@@ -1416,6 +1427,7 @@ function rAjustes(){
   m.onchange=e=>{
     if(e.target.id==='pSel'){S.active=e.target.value;sentence=[];pr={cat:'todas',i:0,order:[],sylMode:null};save();render();return}
     if(e.target.id==='symSel'){st.sym=e.target.value;save();rAjustes();return}
+    if(e.target.id==='stripSel'){st.stripMode=e.target.value;st.hideStripHint=false;save();toast(e.target.value==='on'?'La barra de frase se verá en todos los niveles':e.target.value==='off'?'Barra de frase oculta':'Barra de frase según el nivel');return}
     if(e.target.id==='vSel'){st.voice=e.target.value;save();speak('Hola');return}
     if(e.target.id==='vozSel'){st.voz=e.target.value;save();rAjustes();talk([{k:'f:test',t:'Hola, ¿quieres jugar?'}]);return}
     if(e.target.dataset.s){st[e.target.dataset.s]=e.target.checked;if(e.target.dataset.s==='big')st.big=e.target.checked?1:0;e.target.closest('.check').classList.toggle('on',e.target.checked);if(e.target.dataset.s==='syl')pr.sylMode=e.target.checked;save();applyLook()}
